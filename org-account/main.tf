@@ -27,15 +27,20 @@ resource "aws_cloudtrail" "cloud_optix" {
 
 resource "aws_s3_bucket" "optix_cloudtrail" {
   bucket        = "sophos-optix-cloudtrail-${data.aws_caller_identity.current.account_id}"
-  acl           = "private"
   force_destroy = true
+}
 
-  lifecycle_rule {
-    id      = "s3flowsdeleteafterNdays"
-    enabled = true
+resource "aws_s3_bucket_lifecycle_configuration" "optix_cloudtrail" {
+  bucket = aws_s3_bucket.optix_cloudtrail.bucket
+
+  rule {
+    id     = "s3flowsdeleteafterNdays"
+    status = "Enabled"
+
+    filter {}
 
     noncurrent_version_expiration {
-      days = 30
+      noncurrent_days = 30
     }
   }
 }
@@ -130,7 +135,7 @@ resource "aws_lambda_function" "cloud_optix" {
   handler       = "collector-v2-sns-lambda.lambda_handler"
   role          = aws_iam_role.optix_lambda.arn
   memory_size   = "128"
-  runtime       = "python3.8"
+  runtime       = "python3.13"
   timeout       = "120"
   environment {
     variables = {
